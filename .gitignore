@@ -1,0 +1,11 @@
+node_modules/
+dist/
+src-tauri/target/
+native-bridge/bin/
+native-bridge/obj/
+deploy/
+release/*
+!release/latest.json
+*.log
+.DS_Store
+Thumbs.db

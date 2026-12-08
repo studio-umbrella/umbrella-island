@@ -1,0 +1,43 @@
+{
+  "appId": "com.aether.dynamicisland",
+  "productName": "Aether Dynamic Island",
+  "electronDist": "node_modules/electron/dist",
+  "asar": true,
+  "compression": "normal",
+  "directories": {
+    "output": "release"
+  },
+  "files": [
+    "dist/**/*",
+    "electron/**/*",
+    "package.json"
+  ],
+  "extraResources": [
+    {
+      "from": "native-bridge/bin/publish",
+      "to": "native-bridge",
+      "filter": ["**/*"]
+    },
+    {
+      "from": "native-bridge/agy_agent.py",
+      "to": "native-bridge/agy_agent.py"
+    }
+  ],
+  "win": {
+    "icon": "electron/icon.ico",
+    "target": [
+      "portable",
+      "nsis"
+    ]
+  },
+  "portable": {
+    "artifactName": "Aether-Dynamic-Island-Portable.exe"
+  },
+  "nsis": {
+    "oneClick": false,
+    "allowToChangeInstallationDirectory": true,
+    "createDesktopShortcut": true,
+    "createStartMenuShortcut": true,
+    "artifactName": "Aether-Dynamic-Island-Setup.exe"
+  }
+}

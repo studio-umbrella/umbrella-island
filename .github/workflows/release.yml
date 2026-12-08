@@ -1,0 +1,71 @@
+name: Build & Publish Umbrella Island Release
+
+on:
+  push:
+    branches:
+      - release
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows-portable:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout release branch
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Setup Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Rust Cargo cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Build UI & Native Umbrella Island Portable Binary
+        run: |
+          npm run build:ui
+          cargo build --release --manifest-path src-tauri/Cargo.toml
+          New-Item -ItemType Directory -Path release -Force | Out-Null
+          Copy-Item src-tauri/target/release/umbrella-island.exe release/Umbrella-Island-Portable.exe -Force
+
+      - name: Read app version & generate latest.json manifest
+        id: meta
+        shell: pwsh
+        run: |
+          $conf = Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json
+          $ver = $conf.version
+          $repo = "${{ github.repository }}"
+          $tag = "v$ver"
+          $dlUrl = "https://github.com/$repo/releases/download/$tag/Umbrella-Island-Portable.exe"
+          $manifest = @{
+            version = $ver
+            downloadUrl = $dlUrl
+            notes = "Umbrella Island v$ver — автосборка ветки release ($env:GITHUB_SHA)"
+            htmlUrl = "https://github.com/$repo/releases/tag/$tag"
+          } | ConvertTo-Json -Depth 4
+          Set-Content -Path release/latest.json -Value $manifest -Encoding UTF8
+          "version=$ver" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "tag=$tag" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+
+      - name: Publish GitHub Release & Assets
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: Umbrella Island ${{ steps.meta.outputs.tag }}
+          target_commitish: release
+          generate_release_notes: true
+          files: |
+            release/Umbrella-Island-Portable.exe
+            release/latest.json

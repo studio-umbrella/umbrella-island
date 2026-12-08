@@ -1,0 +1,492 @@
+:root {
+  --island-bg: #050507;
+  --island-surface: rgba(255, 255, 255, 0.065);
+  --island-surface-hover: rgba(255, 255, 255, 0.12);
+  --island-border: rgba(255, 255, 255, 0.11);
+  --text-primary: #f8f9fc;
+  --text-secondary: rgba(240, 242, 250, 0.64);
+  --text-muted: rgba(240, 242, 250, 0.4);
+  --accent-primary: #8b5cf6;
+  --accent-secondary: #38bdf8;
+  --ios-green: #30d158;
+  --ios-orange: #ff9f0a;
+  --ios-red: #ff453a;
+  --ios-blue: #0a84ff;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.selectable-text,
+.selectable-text * {
+  user-select: text !important;
+  -webkit-user-select: text !important;
+  cursor: text;
+}
+
+.selectable-text button,
+.selectable-text button * {
+  user-select: none !important;
+  -webkit-user-select: none !important;
+  cursor: pointer;
+}
+
+.selectable-text::selection,
+.selectable-text *::selection,
+textarea::selection,
+input::selection {
+  background: rgba(139, 92, 246, 0.45);
+  color: #ffffff;
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: transparent !important;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI Variable Display', 'Segoe UI', Inter, Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  color: var(--text-primary);
+}
+
+.island-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  pointer-events: none;
+}
+
+.gooey-cluster {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+/* Gooey silhouette bridge ONLY active when detached droplet is present */
+.gooey-bridge-layer {
+  position: absolute;
+  inset: -14px -28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  filter: url('#apple-gooey');
+  z-index: 1;
+}
+
+.island-shell {
+  position: relative;
+  z-index: 2;
+  background: linear-gradient(180deg, rgba(16, 17, 23, 0.96) 0%, #050507 34%, #040406 100%);
+  box-shadow:
+    0 18px 42px -8px rgba(0, 0, 0, 0.78),
+    0 6px 16px rgba(0, 0, 0, 0.52),
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.22),
+    inset 0 0 0 0.75px rgba(255, 255, 255, 0.105);
+  overflow: clip;
+  pointer-events: auto;
+  will-change: width, height, border-radius, transform;
+}
+
+.island-shell.notch-mode {
+  border-top-left-radius: 0 !important;
+  border-top-right-radius: 0 !important;
+  box-shadow:
+    0 16px 36px -6px rgba(0, 0, 0, 0.78),
+    0 4px 12px rgba(0, 0, 0, 0.55),
+    inset 0 -1px 0.5px rgba(255, 255, 255, 0.15),
+    inset 1px 0 0 rgba(255, 255, 255, 0.09),
+    inset -1px 0 0 rgba(255, 255, 255, 0.09);
+}
+
+/* Living rotating aurora glow inside expanded & playing states */
+@keyframes auroraSpin {
+  0% {
+    transform: translate(-50%, -50%) rotate(0deg) scale(1);
+  }
+  50% {
+    transform: translate(-50%, -50%) rotate(180deg) scale(1.08);
+  }
+  100% {
+    transform: translate(-50%, -50%) rotate(360deg) scale(1);
+  }
+}
+
+.ambient-aurora {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 180%;
+  height: 180%;
+  pointer-events: none;
+  filter: blur(32px) saturate(1.45);
+  z-index: 0;
+  animation: auroraSpin 14s linear infinite;
+  transition: opacity 0.45s ease;
+}
+
+/* Subtle breathing shimmer for idle Siri/ambient orb */
+@keyframes orbPulse {
+  0%, 100% {
+    transform: scale(0.88);
+    opacity: 0.72;
+  }
+  50% {
+    transform: scale(1.16);
+    opacity: 1;
+  }
+}
+
+.living-orb {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: conic-gradient(from 45deg, #38bdf8, #a855f7, #ec4899, #38bdf8);
+  box-shadow: 0 0 8px rgba(168, 85, 247, 0.65);
+  animation: orbPulse 2.8s ease-in-out infinite;
+}
+
+.detached-pill {
+  position: relative;
+  z-index: 2;
+  background: #050507;
+  box-shadow:
+    0 10px 24px rgba(0, 0, 0, 0.62),
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.19),
+    inset 0 0 0 0.75px rgba(255, 255, 255, 0.1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  pointer-events: auto;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Camera lens subtle reflection */
+.truedepth-lens {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #1f2b52 0%, #090c18 58%, #040508 100%);
+  box-shadow:
+    inset 0 0 2px rgba(76, 130, 255, 0.45),
+    0 0 0 0.75px rgba(255, 255, 255, 0.06);
+  position: relative;
+  flex-shrink: 0;
+}
+.truedepth-lens::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2.5px;
+  width: 2.5px;
+  height: 2px;
+  border-radius: 50%;
+  background: rgba(130, 185, 255, 0.6);
+}
+
+/* Privacy dots */
+.privacy-dot {
+  width: 6.5px;
+  height: 6.5px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.privacy-dot.mic {
+  background: var(--ios-orange);
+  box-shadow: 0 0 7px rgba(255, 159, 10, 0.8);
+}
+.privacy-dot.cam {
+  background: var(--ios-green);
+  box-shadow: 0 0 7px rgba(48, 209, 88, 0.8);
+}
+
+/* Concentric Apple Titanium Card (14px radius inside 28px Island with 14px padding) */
+.apple-card {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.075) 0%, rgba(255, 255, 255, 0.04) 100%);
+  border: 0.5px solid rgba(255, 255, 255, 0.105);
+  border-radius: 14px;
+  box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.14);
+}
+
+/* Glass buttons */
+.glass-btn {
+  border: none;
+  outline: none;
+  background: rgba(255, 255, 255, 0.072);
+  color: var(--text-primary);
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.16s ease, transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), color 0.16s ease, box-shadow 0.18s ease;
+  box-shadow:
+    inset 0 0.5px 0 rgba(255, 255, 255, 0.15),
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.06);
+  flex-shrink: 0;
+}
+.glass-btn:hover {
+  background: rgba(255, 255, 255, 0.13);
+}
+.glass-btn:active {
+  transform: scale(0.92);
+}
+.glass-btn.active {
+  background: rgba(255, 255, 255, 0.19);
+  color: #fff;
+  box-shadow:
+    inset 0 0.5px 0 rgba(255, 255, 255, 0.26),
+    0 2px 8px rgba(0, 0, 0, 0.25);
+}
+
+/* Compact Icon-Expanding Navigation Pills */
+.island-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2.5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.055);
+  border: 0.5px solid rgba(255, 255, 255, 0.08);
+}
+
+.nav-pill-btn {
+  position: relative;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 560;
+  height: 24px;
+  padding: 0 6.5px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  cursor: pointer;
+  transition: color 0.18s ease;
+  z-index: 1;
+  white-space: nowrap;
+}
+.nav-pill-btn:hover {
+  color: #fff;
+}
+.nav-pill-btn.selected {
+  color: #fff;
+  padding: 0 8.5px;
+}
+.nav-pill-indicator {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  box-shadow:
+    0 1px 6px rgba(0, 0, 0, 0.3),
+    inset 0 0.5px 0 rgba(255, 255, 255, 0.22);
+  z-index: -1;
+}
+
+/* Progress / Volume Scrubbers */
+.apple-slider-track {
+  position: relative;
+  width: 100%;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+  cursor: pointer;
+  touch-action: none;
+  transition: height 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.apple-slider-track:hover {
+  height: 8px;
+}
+.apple-slider-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.85), #ffffff);
+  transition: width 0.12s linear;
+}
+
+/* Scrollbars */
+.sleek-scroll {
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
+}
+.sleek-scroll::-webkit-scrollbar {
+  width: 3.5px;
+  height: 3.5px;
+}
+.sleek-scroll::-webkit-scrollbar-button {
+  display: none;
+}
+.sleek-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.sleek-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+}
+
+/* Shelf Cards */
+.shelf-dropzone {
+  border: 1px dashed rgba(255, 255, 255, 0.18);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.03);
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+.shelf-dropzone.dragging-over {
+  border-color: var(--ios-blue);
+  background: rgba(10, 132, 255, 0.14);
+}
+
+.shelf-file-card {
+  position: relative;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.075) 0%, rgba(255, 255, 255, 0.045) 100%);
+  border: 0.5px solid rgba(255, 255, 255, 0.105);
+  box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.12);
+  border-radius: 13px;
+  padding: 6.5px 8.5px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: grab;
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), background 0.15s ease, border-color 0.15s ease;
+}
+.shelf-file-card:hover {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.22);
+  transform: translateY(-1px);
+}
+.shelf-file-card:active {
+  cursor: grabbing;
+  transform: scale(0.97);
+}
+
+.lyrics-box {
+  position: relative;
+  max-height: 40px;
+  overflow: hidden;
+  mask-image: linear-gradient(to bottom, transparent 0%, black 20%, black 80%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 20%, black 80%, transparent 100%);
+}
+
+.pill-badge {
+  min-width: 14px;
+  height: 14px;
+  padding: 0 3.5px;
+  border-radius: 999px;
+  background: var(--ios-blue);
+  color: #fff;
+  font-size: 9px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Smooth GPU-accelerated marquee for compact track title + artist */
+@keyframes islandMarquee {
+  0%, 14% {
+    transform: translateX(0%);
+  }
+  92%, 100% {
+    transform: translateX(-50%);
+  }
+}
+
+.marquee-mask {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  position: relative;
+  padding-left: 3px;
+  mask-image: linear-gradient(90deg, transparent 0%, #000 5%, #000 94%, transparent 100%);
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 5%, #000 94%, transparent 100%);
+}
+
+.marquee-track {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  will-change: transform;
+  animation: islandMarquee 10s linear infinite;
+}
+
+/* Subtle glossy play/pause hint on compact album art hover */
+.compact-art-btn {
+  position: relative;
+  cursor: pointer;
+}
+.compact-art-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.56);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity 0.16s ease;
+}
+.compact-art-btn:hover .compact-art-overlay {
+  opacity: 1;
+}
+
+@keyframes vinylSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.vinyl-spin {
+  animation: vinylSpin 9s linear infinite;
+}
+.vinyl-spin.paused {
+  animation-play-state: paused;
+}
+
+@keyframes meshFloat {
+  0%, 100% {
+    transform: translate(-50%, -50%) rotate(0deg) scale(1.15);
+  }
+  50% {
+    transform: translate(-50%, -50%) rotate(180deg) scale(1.3);
+  }
+}
+
+.apple-artwork-mesh {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 155%;
+  height: 155%;
+  object-fit: cover;
+  filter: blur(28px) saturate(1.8);
+  pointer-events: none;
+  z-index: 0;
+  animation: meshFloat 18s linear infinite;
+}
