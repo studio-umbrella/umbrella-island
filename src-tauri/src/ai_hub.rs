@@ -457,7 +457,7 @@ async fn run_opencode_cli(
     let mut emitted_text = false;
     let mut reported_err: Option<String> = None;
 
-    read_lossy_jsonl(stdout, |trimmed| {
+    let read_fut = read_lossy_jsonl(stdout, |trimmed| {
         if let Ok(ev) = serde_json::from_str::<Value>(trimmed) {
             if include_session {
                 if let Some(sid) = ev.get("sessionID").and_then(|v| v.as_str()) {
@@ -495,8 +495,13 @@ async fn run_opencode_cli(
                 }
             }
         }
-    })
-    .await;
+    });
+
+    // Guard: if OpenCode CLI hangs (stuck init / provider outage), never leave the chat spinning forever.
+    if tokio::time::timeout(Duration::from_secs(60), read_fut).await.is_err() {
+        let _ = child.kill().await;
+        return Err("OpenCode CLI не ответил за 60 с (сервис занят или CLI завис). Попробуйте ещё раз или выберите другую модель.".into());
+    }
 
     let status = child.wait().await.map_err(|e| e.to_string())?;
     if !emitted_text {
@@ -574,7 +579,7 @@ async fn run_stream_inner(
         let mut emitted_partial = false;
         let mut claude_err: Option<String> = None;
 
-        read_lossy_jsonl(stdout, |trimmed| {
+        let read_fut = read_lossy_jsonl(stdout, |trimmed| {
             if let Ok(ev) = serde_json::from_str::<Value>(trimmed) {
                 if let Some(sid) = ev.get("session_id").and_then(|v| v.as_str()) {
                     send(json!({ "sessionId": sid }));
@@ -639,8 +644,12 @@ async fn run_stream_inner(
                     }
                 }
             }
-        })
-        .await;
+        });
+
+        if tokio::time::timeout(Duration::from_secs(90), read_fut).await.is_err() {
+            let _ = child.kill().await;
+            return Err("Claude CLI не ответил за 90 с".into());
+        }
 
         let status = child.wait().await.map_err(|e| e.to_string())?;
 

@@ -1,7 +1,7 @@
-[package]
+﻿[package]
 name = "umbrella-island"
-version = "2.0.0"
-description = "Umbrella Island — Dynamic Island desktop companion for Windows by Studio Umbrella"
+version = "2.0.1"
+description = "Umbrella Island вЂ” Dynamic Island desktop companion for Windows by Studio Umbrella"
 authors = ["Studio Umbrella"]
 edition = "2021"
 

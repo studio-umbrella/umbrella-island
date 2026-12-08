@@ -1,7 +1,7 @@
-{
+﻿{
   "name": "umbrella-island",
-  "version": "2.0.0",
-  "description": "Umbrella Island — Dynamic Island для Windows от Studio Umbrella",
+  "version": "2.0.1",
+  "description": "Umbrella Island вЂ” Dynamic Island РґР»СЏ Windows РѕС‚ Studio Umbrella",
   "main": "electron/main.cjs",
   "scripts": {
     "build:bridge": "dotnet build ./native-bridge/IslandBridge.csproj -c Release -o ./native-bridge/bin/out --nologo",
